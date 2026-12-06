@@ -90,9 +90,9 @@ set_global_assignment -name VHDL_FILE ../../VHDL/RAM.vhd
 set_global_assignment -name VHDL_FILE ../../VHDL/Program.vhd
 set_global_assignment -name VHDL_FILE ../../VHDL/CPU.vhd
 set_global_assignment -name VHDL_FILE ../../VHDL/RegisterFile.vhd
-set_global_assignment -name VHDL_FILE ../../VHDL/DFF8.vhd
+set_global_assignment -name VHDL_FILE ../../VHDL/BasicDFF.vhd
 set_global_assignment -name VHDL_FILE ../../VHDL/ALU.vhd
-set_global_assignment -name VHDL_FILE ../../VHDL/FA8.vhd
+set_global_assignment -name VHDL_FILE ../../VHDL/Adder.vhd
 set_global_assignment -name TOP_LEVEL_ENTITY Interface
 
 #################
