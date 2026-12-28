@@ -5,8 +5,7 @@
 -- the simulation and the board builds.
 
 local homedir = props['SciteDefaultHome']
-local asmdir = homedir .. '\\Assembler'
-local program_vhd = homedir .. '\\VHDL\\Program.vhd'
+local program_vhdl = homedir .. '\\VHDL\\Program.vhdl'
 local write_error = 'Error: Cannot write file '
 
 function OnOpen(file)
@@ -54,10 +53,10 @@ function ShowGHDLLog()
 	ShowGHDL(text, dir)
 end
 
--- Assemble with E80asm and save VHDL output to Program.vhd
+-- Assemble with E80asm and save VHDL output to Program.vhdl
 function Assemble()
 	-- Copy the source from the editor to a temp_src file
-	local temp_src = asmdir .. '\\e80asm.' .. os.time() .. '.tmp'
+	local temp_src = homedir .. '\\e80asm.' .. os.time() .. '.tmp'
 	local vhdl_end = '\nOTHERS => "UUUUUUUU");END;'
 	local e80_error = 'Error in line (%d+)'
 	local f = io.open(temp_src, "w")
@@ -68,10 +67,8 @@ function Assemble()
 	-- Run the assembler and capture its output
 	-- E80asm outputs VHDL code to stdout and logs to stderr. Lua does not read
 	-- stderr, so we redirect stderr to stdout (via 2>&1) and split them by the
-	-- ending string of the VHDL output. E80ASM requires the presence of
-	-- template.vhd in the current folder, so we must first change to asmdir.
-	local handle = io.popen('cd "' .. asmdir .. '" && '
-		.. '.\\E80ASM.exe /Q < "' .. temp_src .. '" 2>&1')
+	-- ending string of the VHDL output.
+	local handle = io.popen('.\\E80ASM.exe /Q < "' .. temp_src .. '" 2>&1')
 	local assembler_out = handle:read("*a")
 	handle:close()
 	assembler_out = assembler_out:gsub("%s+$", "") -- chomp output
@@ -85,7 +82,7 @@ function Assemble()
 		log(assembler_out)
 		-- find the error line number
 		local error_line = string.match(assembler_out, e80_error)
-		-- a few messages (eg. template not found) have no error lines
+		-- a few messages (eg. maximum line length) have no "Error in line"
 		if error_line then
 			-- focus on the error line number in the editor
 			editor:GotoLine(tonumber(error_line) - 1)
@@ -99,9 +96,9 @@ function Assemble()
 	local logs = string.sub(assembler_out, end_idx+1)
 	log(logs)
 
-	-- Write VHDL output to Program.vhd
-	f = io.open(program_vhd, "w")
-	if not f then log(write_error .. program_vhd) return end
+	-- Write VHDL output to Program.vhdl
+	f = io.open(program_vhdl, "w")
+	if not f then log(write_error .. program_vhdl) return end
 	f:write(vhdl)
 	f:close()
 	return 1
@@ -131,7 +128,7 @@ end
 function Show_VHDL()
 	scite.MenuCommand(IDM_CLEAROUTPUT) -- clear log pane
 	if not Assemble() then return end
-	scite.Open(program_vhd)
+	scite.Open(program_vhdl)
 	scite.MenuCommand(IDM_REVERT) -- reload in case it was already opened
 end
 
@@ -158,9 +155,9 @@ end
 -- Standard button strip (without ModelSim)
 local strip_functions = {} -- hotkey functions for button strip
 local strip_functions_VHDL = {GHDL_GTKWave}
-local strip_buttons_VHDL = "(F5: GHDL → GTKWave)"
+local strip_buttons_VHDL = "(F5: GHDL, GTKWave)"
 local strip_functions_Assembly = {Assembler_GHDL_GTKWave, Show_VHDL}
-local strip_buttons_Assembly = "(F5: Assembler → GHDL → GTKWave)(F7: Assembler → open Program.vhd)"
+local strip_buttons_Assembly = "(F5: Assembler, GHDL, GTKWave)(F7: Assembler, open Program.vhdl)"
 
 -- Additional buttons if ModelSim is installed; ModelSim (or Questa) is
 -- considered installed if vsim -version reports "vsim" followed by a space
@@ -171,7 +168,7 @@ if modelsim_installed then
 	table.insert(strip_functions_VHDL, ModelSim)
 	strip_buttons_VHDL = strip_buttons_VHDL .. "(F8: ModelSim)"
 	table.insert(strip_functions_Assembly, Assembler_ModelSim)
-	strip_buttons_Assembly = strip_buttons_Assembly .. "(F8: Assembler → ModelSim)"
+	strip_buttons_Assembly = strip_buttons_Assembly .. "(F8: Assembler, ModelSim)"
 else
 	-- Remove ModelSim hotkeys and Tool menu entries
 	props["command.name.3.*"] = ""
@@ -181,7 +178,7 @@ end
 -- Show/update the button strip whenever the editor shows a different file
 function OnClear()
 	local ext = props['FileExt']
-	if ext == 'vhd' or ext == 'vhdl' then
+	if ext == 'vhdl' then
 		strip_functions = strip_functions_VHDL
 		scite.StripShow(strip_buttons_VHDL)
 	elseif ext == 'txt' or ext == 'log' or ext == 'properties' or ext == 'lua' then
